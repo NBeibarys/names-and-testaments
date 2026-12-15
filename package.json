@@ -1,0 +1,15 @@
+{
+  "name": "darwin-agents",
+  "version": "1.0.0",
+  "description": "Darwinian LLM agent society for Minecraft",
+  "main": "darwin-agent.js",
+  "dependencies": {
+    "mineflayer": "^4.20.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "vec3": "^0.1.10"
+  },
+  "scripts": {
+    "start": "node darwin-agent.js",
+    "start:agent": "node darwin-agent.js"
+  }
+}

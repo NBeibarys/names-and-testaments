@@ -1,0 +1,30 @@
+# Dependencies & build artifacts
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets & local runtime configs
+.env
+.env.*
+
+# Raw logs, world saves, archives
+experiments/
+data/
+logs/
+*.jsonl
+*.log
+*.zip
+*.tar.gz
+
+# LaTeX intermediates
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/preview_pages/

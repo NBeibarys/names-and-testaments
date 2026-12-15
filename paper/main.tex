@@ -1,0 +1,396 @@
+\documentclass[10pt]{article}
+
+% Clean NeurIPS-style conference layout (zero external .sty dependencies; compiles cleanly on Overleaf)
+\usepackage[margin=0.85in]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[round]{natbib}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{flafter}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.40em}
+\setlength{\parindent}{0pt}
+\setlist{nosep, leftmargin=1.4em}
+
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+
+\emergencystretch=1.5em
+\begin{document}
+
+% NeurIPS-style Title Block
+\begin{center}
+  \rule{\linewidth}{1.6pt}\\[0.55em]
+  {\LARGE\bfseries Names and Testaments: Self-Organization and Text Inheritance in an Unscaffolded LLM Agent Colony\par}
+  \vspace{0.45em}
+  \rule{\linewidth}{0.6pt}\\[0.85em]
+  {\large\bfseries Beibarys Nyussupov}\\[0.2em]
+  Center for Data Science, New York University\\
+  \texttt{bn2426@nyu.edu}\\[0.15em]
+  {\small DS-GA 1011: Fundamentals of Natural Language Processing: Final Project Report}
+\end{center}
+
+\vspace{0.35em}
+
+\begin{abstract}
+\noindent
+What happens when you place a group of language-model agents into a persistent three-dimensional world and take away their personas, role assignments, and task lists? Most multi-agent benchmarks rely on heavy prompt scaffolding, making it difficult to tell where model behavior ends and prompt engineering begins. To study model-intrinsic social behavior directly, we build an unscaffolded survival colony of embodied \texttt{GLM-5.3} agents inside a real-time Minecraft server and observe them across 20 three-hour runs with a total of 183 agents, plus targeted diagnostic runs. Each agent receives only a physical body, the ability to communicate publicly in chat or privately through whispers, a personal scratchpad, hidden heritable body reflexes, and the ability to bond with another agent to spawn a child that both partners name.
+
+In Study~1, we test whether how agents are identified changes how a society organizes and behaves, comparing three groups: generic IDs (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}), short human-like names (\texttt{Ren}, \texttt{Nix}, \ldots, \texttt{Ash}), and a control group of random strings (\texttt{xdhsx}, \texttt{vqwpt}, \ldots, \texttt{gzxnh}). Using either human-like names or random strings leaves physical crafting and survival unchanged, yet reduces direct item sharing and increases public chat interactions relative to generic IDs, while human-like names in particular drive elaborate, often paranoid debates about memory, identity, and law. More surprisingly, every colony in Study~1 (12 of 12) gradually stops interacting with the world: over three hours, physical activity drops from 38\% of actions to just 2\% as agents get trapped in recursive note-editing and status roll calls, a failure mode we call \emph{inference-time self-reference collapse}.
+
+In Study~2, we examine whether cultural text inheritance and hidden heritable body reflexes (such as flee, hunger, and curiosity thresholds) help newborn agents survive, which first requires overcoming this self-reference collapse so colonies can reproduce. Engineering fixes to note memory, chat rate, and survival difficulty all fail to unlock reproduction in twelve-agent groups; only reducing the starting colony size from twelve agents to four delays collapse enough to produce live courtship, child naming, and seven live-born children across four runs, though self-reference drift still gradually returns in every colony. We then compare child agents born with their parents' real notes against a control group given byte-matched scrambled placebo notes. Children with real notes immediately retain concrete local knowledge (such as shelter coordinates, storage locations, and nearby dangers), whereas every placebo child discards its scrambled notes and starts blank. However, live chat advice and protective guidance from living parents partially compensate for missing notes, and the resulting survival advantage does not reach statistical significance. Finally, hidden heritable body reflexes pass reliably from parents to offspring and fire thousands of times, yet have no measurable effect on survival compared with the agents' language-level decisions.
+\end{abstract}
+
+% =========================================================================
+\section{Introduction}
+% =========================================================================
+
+Recent embodied and multi-agent systems place large language models (LLMs) into persistent environments where agents keep text memory, generate code, or coordinate through natural language~\citep{park2023generative,wang2024voyager,altera2024project}. In most of these studies, researchers supply detailed character biographies, explicit division of labor, or hierarchical planning loops. When a simulated town builds institutions or breaks down under that much structure, it is hard to know whether we are observing genuine tendencies of the underlying language model or artifacts of the prompt scaffold.
+
+In this work, we strip that scaffolding away. We drop embodied \texttt{zai-org/GLM-5.3} agents into a real-time Minecraft world with no system-prompt personas, goals, or survival instructions. An agent wakes up with only a plain-text description of its surroundings, a small set of physical and social tools, and a blank personal notebook (\texttt{notes.md}) that persists between turns. Because we do not know what Minecraft or agentic traces \texttt{GLM-5.3} encountered during post-training, we do not treat this environment as a test of blank-slate intelligence; instead, we use it as a controlled empirical probe of the model's emergent social norms, memory dynamics, and failure modes.
+
+Our investigation is organized around two research questions corresponding to the two halves of our title, \emph{Names} and \emph{Testaments}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=3pt]
+  \item \textbf{Names (Identity Framing):} When world seeds, tools, and observations are held strictly constant, does changing only how agents are identified, comparing generic IDs (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}), short human-like names (\texttt{Ren}, \texttt{Nix}, \ldots, \texttt{Ash}), and a control group of random five-letter strings (\texttt{xdhsx}, \texttt{vqwpt}, \ldots, \texttt{gzxnh}), reshape cooperation, communication, and survival?
+  \item \textbf{Testaments (Text Inheritance vs.\ Body Reflexes):} When agents reproduce live in a shared colony, does passing down real parental notes (\texttt{real}) versus length-matched scrambled text (\texttt{placebo}), alongside mutated continuous body-reflex parameters and hidden custom crafting recipes that break standard Minecraft rules, transmit usable knowledge and help offspring survive?
+\end{enumerate}
+
+Following these two questions across 20 three-hour runs (60 colony-hours, $N=183$ agents) turned out to tell a single connected story. Study~1 showed that minimal naming cues indeed reshape social and epistemic behavior without changing physical competence, while simultaneously uncovering an unexpected failure mode: every twelve-agent colony collapsed into recursive note-taking and verification loops. That discovery motivated a six-step diagnostic ablation series (Study~2A) showing that memory and chat fixes alone cannot cure twelve-agent consensus paralysis, whereas shrinking the initial cohort from twelve agents to four delays collapse enough to allow organic courtship, child naming, and live births. Once children were born, our inheritance experiment (Study~2B) directly compared written testaments, live oral coaching from parents, and continuous body-reflex parameters. It revealed that written notes transmit concrete spatial rules on a child's very first turn, live conversation with parent agents partially substitutes for missing notes, and language-level decisions completely overshadow heritable body reflexes.
+
+% =========================================================================
+\section{Related Work}
+% =========================================================================
+
+\paragraph{Embodied agents and simulated societies.}
+Minecraft has become a widely used open-ended environment for LLM agents, ranging from multimodal skill benchmarks like MineDojo~\citep{fan2022minedojo} to single-agent code-generating explorers like Voyager~\citep{wang2024voyager}. On the social side, Generative Agents~\citep{park2023generative} demonstrated that structured memory streams and periodic reflection support believable town life, and Project Sid~\citep{altera2024project} scaled Minecraft LLM civilizations to hundreds of agents to study emergent economies and governance. Our work complements these efforts by moving in the opposite direction on scaffolding: rather than engineering rich social architectures, we remove role prompts and examine what minimal naming cues and raw persistent text produce on their own.
+
+\paragraph{Tool use, long-context memory, and multi-agent collapse.}
+Our agent loop builds on interleaved reasoning and acting~\citep{yao2023react} paired with persistent verbal memory~\citep{shinn2023reflexion}. Prior work has shown that LLMs struggle to attend reliably across long contexts~\citep{liu2024lost}, and recent failure taxonomies such as MAST~\citep{cemri2025mast} document repetition loops, inter-agent misalignment, and verification deadlocks across multi-agent deployments. The collapse we observe in our colonies offers an inference-time analogue to training-time \emph{model collapse}~\citep{shumailov2024collapse}: just as recursively training on synthetic text erodes distributional diversity across generations, recursively conditioning inference on an agent's own expanding notes and peer roll calls erodes physical action diversity within a single three-hour session.
+
+\paragraph{Emergent conventions and cultural transmission.}
+Recent studies show that LLM populations spontaneously converge on shared naming conventions and collective biases~\citep{ashery2025conventions} and exhibit cultural evolution of cooperation over iterated generations~\citep{vallinder2024cultural}. We extend this line into a real-time 3D survival world with a byte-matched \texttt{real} vs.\ \texttt{placebo} testament design, allowing us to contrast asynchronous written inheritance, real-time oral teaching, and continuous body-reflex parameter inheritance in the same setting.
+
+% =========================================================================
+\section{Environment and Experimental Design}
+% =========================================================================
+
+\subsection{What It Looks Like to Be an Agent in Our World}
+Each colony runs on a local \texttt{Paper 1.21.4} Minecraft server (pinned to dedicated CPU cores 0-23). To keep survival stakes clean and reproducible, agents retain their carried items upon death and respawn (\texttt{keepInventory=true}), player-versus-player combat is enabled (\texttt{pvp=true}), and random insomnia and raider spawns (phantoms and pillager patrols) are disabled. Every agent runs as an independent Node.js \texttt{mineflayer} client backed by \texttt{zai-org/GLM-5.3} at \texttt{medium} reasoning effort through a local OpenAI-compatible proxy.
+
+When an agent spawns, it receives no persona, story, or survival tutorial. Its wake loop fires whenever something notable changes: a sensory shift, an incoming message, a finished action, or a 60-second idle timer. On each wake, the model sees a compact plain-text snapshot of its body (3D coordinates, health, hunger, and underwater breath each on a 0-20 scale, carried inventory, nearby blocks, and visible beings), a short summary of recent social interactions (\texttt{social.json}), recent speech it overheard, and the contents of its own persistent notebook (\texttt{notes.md}). It then responds by issuing tool calls.
+
+To analyze colony trajectories consistently across all experiments, we group tool calls into three mutually exclusive categories:
+\begin{itemize}
+  \item \textbf{Strict physical actions (\texttt{sPhys}):} actions that directly change the agent's body, inventory, or world, namely \texttt{go\_to}, \texttt{mine}, \texttt{craft}, \texttt{build}, \texttt{place\_block}, \texttt{collect}, \texttt{interact\_with}, \texttt{swing}, \texttt{equip}, \texttt{eat}, \texttt{sleep}, \texttt{give\_item}, \texttt{drop}, \texttt{sneak}, \texttt{run}, \texttt{jump}, \texttt{swim}, \texttt{explore}, and sandboxed JavaScript behaviors (\texttt{run\_behavior}). Passive \texttt{look} and \texttt{read} calls are excluded so that turning in place never inflates physical activity.
+  \item \textbf{Write and self-organization (\texttt{Write}):} \texttt{write} (append to \texttt{notes.md}), \texttt{rewrite} (replace \texttt{notes.md}), \texttt{standing\_order} (condition-action rules), \texttt{testament} (personal epitaph), \texttt{report}, and \texttt{deliberate}.
+  \item \textbf{Speech and reproduction (\texttt{Speech}):} public \texttt{say}, private \texttt{whisper}, \texttt{teach}, and \texttt{reproduce}.
+\end{itemize}
+
+\paragraph{Hidden heritable body reflexes.}
+Alongside the LLM mind, a lightweight reflex controller (\texttt{body\_reflex.js}) handles basic bodily instincts using four continuous parameters stored in \texttt{traits.json} and never disclosed in prompts: \texttt{fleeHp} (between 3 and 8 health points out of 20, where 20 is full health and 0 is death; below this threshold the body automatically flees a hostile monster such as a zombie or skeleton within 12 blocks, so a higher value flees earlier), \texttt{eatFood} (between 10 and 16 hunger points out of 20, where 20 is completely full and 0 is starving; below this threshold the body automatically eats carried food when safe), \texttt{curiosityRadius} (between 16 and 48 blocks: the distance at which another being draws the agent's attention), and \texttt{hearBias} (between $0.8\times$ and $1.3\times$: a multiplier on how far away the agent can hear spoken chat). When a reflex triggers, the agent learns about it afterward in plain text, such as \emph{``your legs ran before you asked them to.''}
+
+\paragraph{Live two-parent reproduction, lineage arms, and counterfactual recipes.}
+Two agents standing within 10 blocks can reproduce by both invoking \texttt{reproduce(partner, name)} while carrying enough safe food, which the server deducts directly via remote console (\texttt{RCON clear}) so items cannot be duplicated. A new agent process immediately spawns beside them with a name chosen by the parent agents. Its four hidden body-reflex parameters are initialized at the midpoint of its two parents plus bounded Gaussian mutation, and its starting \texttt{notes.md} is assembled as an even 50/50 split of both parents' notebooks (trimmed to the active byte limit). In the \texttt{real} arm, the child receives this text intact. In the \texttt{placebo} arm, the text is word-scrambled to the exact same byte length, holding context size constant while destroying semantic meaning. Finally, to test whether agents could discover and transmit genuinely novel world knowledge that cannot come from pretraining memory, every world loads a custom Minecraft datapack adding three counterfactual recipes that contradict standard Minecraft rules: smelting dirt into charcoal, crafting cobblestone and gravel into an iron ingot, and crafting dried kelp and cobblestone into bread, with zero signs or hints placed in the world.
+
+\subsection{Experimental Protocol and Statistical Methods}
+Before collecting experimental data, we verified our complete agent-server framework with 164 automated unit tests and a live end-to-end birth test on the running Minecraft server confirming exact food deduction, byte-matched placebo scrambling, and parent-to-child trait mutation. Each official run lasted three hours. To compare conditions fairly, we evaluated every condition across the same four Minecraft world-generation seeds (\texttt{424242}, \texttt{424243}, \texttt{424244}, and \texttt{424245}), so paired runs always began in identical landscapes. Because Minecraft difficulty levels play a central role in Study~2's ablations, we note their exact survival rules: on \emph{Easy} and \emph{Normal} difficulty, hostile monsters spawn at night, but starvation stops at a non-lethal health floor (10/20 on Easy; 1/20 on Normal); on \emph{Hard} difficulty, monsters deal heavier damage and starvation is lethal (depleting health to 0/20).
+
+\begin{itemize}
+  \item \textbf{Study~1 (RQ1: 12 runs, 36 hours, $N=144$ agents).} Four terrain seeds crossed with three identity conditions: \texttt{labeled} (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}), \texttt{opaque} (random five-letter strings such as \texttt{xdhsx}), and \texttt{named} (short names such as \texttt{Ren}, \texttt{Nix}, and \texttt{Ash}). Each colony started with 12 founding agents, personal notes injected into the high-priority \texttt{system} prompt message (60\,KB cap), Easy difficulty, and a reproduction cost of 3 loaves of bread (requiring wheat farming). Zero LLM \texttt{think\_errors} occurred across all 12 clean runs (one early \texttt{424244\_opaque} run suffered 71 server connection errors and was archived and cleanly rerun).
+  \item \textbf{Diagnostic Ablation Ladder (6 runs, 10-132 minutes).} Between Studies~1 and~2, we ran six targeted diagnostic runs (detailed in \secref{sec:ablation}) to isolate why Study~1 colonies froze and never reproduced. We tested moving notes out of the \texttt{system} prompt, shrinking the note cap, replacing constantly updating timestamps on old interaction summaries with static labels, throttling public chat wakes, raising survival difficulty, and adding wild food animals. Every twelve-agent fix still collapsed with zero births; only reducing the starting group to four agents broke the deadlock, resulting in a 132-minute 12-agent ablation and a 30-minute 4-agent pilot (which produced our first live-born child agent, named \texttt{Sela} by its parents).
+  \item \textbf{Study~2 (RQ2: 8 paired runs, 24 hours, $N=39$ agents).} Guided by these diagnostic findings (\secref{sec:ablation}), we paired four matched seeds across two lineage arms (\texttt{real} vs.\ \texttt{placebo}), using \texttt{named} identity and starting with 4 founding agents (\texttt{Ren}, \texttt{Osk}, \texttt{Vel}, \texttt{Nix}) who could grow the colony up to 12 agents through reproduction. Both arms shared the exact anti-collapse settings validated in our diagnostics: personal notes moved from the \texttt{system} prompt to a regular \texttt{user} message (8\,KB cap); old interaction summaries stopped showing a constantly updating age (replacing labels like \texttt{45m ago} with a fixed \texttt{(earlier)} tag once an event was over 10 minutes old); a 25-second cooldown on how often overheard public chat could wake an agent (while private whispers and reproduction proposals remained instant); Normal difficulty; 32 wild passive food animals (8 each of pigs, cows, sheep, and chickens) placed naturally within 8-40 blocks of spawn so agents could hunt without starting with free items; a reproduction cost of 2 units of any safe food (1 per parent); and a short message (identical in both the \texttt{real} and \texttt{placebo} arms) letting agents know that the colony could grow through reproduction and that non-standard crafting recipes existed in the world. Seven of eight runs finished with zero LLM errors; \texttt{424243\_placebo} experienced a transient 12-minute upstream proxy outage (65 auto-retried \texttt{think\_error}s, $\sim$94\% clean uptime) and completed normally.
+\end{itemize}
+
+\paragraph{Statistical methodology.}
+Because behavioral counts and action proportions are heavily skewed and the number of colonies per condition is small ($N=12$ in Study~1, $N=8$ in Study~2), standard parametric tests that assume normality are inappropriate. Instead, we use two-sided non-parametric tests matched to each comparison structure:
+\begin{itemize}
+  \item \textbf{Three-group comparisons (Study~1 identity framing):} Kruskal-Wallis tests ($H$) across the three naming arms, paired with Cliff's $\delta \in [-1, 1]$ as a rank-based effect size. Because the 12 agents inside a colony share a chat channel, we supplement agent-level tests with colony-level directional checks across the four matched terrain seeds.
+  \item \textbf{Repeated measures over time (Hours 1-3):} Friedman tests ($Q$) for overall change across the three hours of each run, followed by paired Wilcoxon signed-rank tests comparing Hour~1 directly against Hour~3 within the same colonies.
+  \item \textbf{Two-group comparisons (Study~2A ablation and Study~2B children):} Mann-Whitney $U$ tests with Cliff's $\delta$ for continuous outcomes (such as physical action share and mortality rate), and Fisher's exact test for small-sample binary outcomes (whether a colony produced at least one birth).
+  \item \textbf{Correlations and heritability:} Spearman rank correlations ($\rho$) for monotonic links between skewed variables (note length vs.\ physical actions; body-reflex thresholds vs.\ reflex counts and mortality across all $N=183$ agents), and Pearson correlation ($r$) for linear midparent-to-child trait heritability across the 7 live-born children.
+\end{itemize}
+Every table and figure is computed directly from the raw per-agent event and trait logs and archived in a frozen summary file (\texttt{verified\_stats.json}).
+
+% =========================================================================
+\FloatBarrier
+\section{Study 1: Names and the Surprise of Universal Collapse}
+% =========================================================================
+
+\subsection{How Naming Reshapes Social and Epistemic Behavior}
+
+We began Study~1 expecting identity framing to exert at most a mild stylistic effect. Instead, changing only the name attached to each agent produced a sharp split between physical competence and social life (\tabref{tab:rq1_framing} and \figref{fig:rq1_framing}). Across the three conditions ($n=48$ agents per arm: 4 colonies of 12), baseline physical capability did not shift: agents completed roughly the same number of successful crafts (medians 9.0, 11.0, and 8.0; Kruskal-Wallis $p=0.142$) and died at similar rates (medians 4.0, 3.5, and 5.0; $p=0.361$).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Study~1 Name Framing ($N=144$; $n=48$/condition, 4 colonies of 12).} Medians (means in parentheses) per agent over 3 hours, counted directly from logged tool calls across the three identity groups: \textbf{Labeled (Agent-ID)} (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}), \textbf{Opaque} (control group with random five-letter strings such as \texttt{xdhsx}), and \textbf{Named} (short human-like names such as \texttt{Ren} and \texttt{Nix}). \texttt{epi\_hits} counts epistemic and anomaly terms spontaneously introduced by agents (never mentioned in prompts: \emph{phantom, court, seizure, night law, unseen, ghost, body-log, mislog, impostor, anomaly}) across speech and notes; KW $p$ denotes the Kruskal-Wallis test across all three arms, and Cliff's $\delta$ (L$\to$N) measures the rank effect size from \texttt{labeled} to \texttt{named}.}
+\label{tab:rq1_framing}
+\begin{tabular}{lrrrcc}
+\toprule
+\textbf{Metric (per agent, 3h)} & \textbf{Labeled (Agent-ID)} & \textbf{Opaque} & \textbf{Named} & \textbf{KW $p$} & \textbf{Cliff's $\delta$ (L$\to$N)} \\
+\midrule
+\texttt{craft\_ok} (physical control) & 9.0 (9.8) & 11.0 (10.5) & 8.0 (8.7) & 0.142 & $-0.135$ \\
+\texttt{deaths} (survival control)    & 4.0 (5.4) & 3.5 (6.1)   & 5.0 (5.5) & 0.361 & $+0.077$ \\
+\midrule
+\texttt{say} (public speech calls)    & 328.0 (329.7) & 380.5 (454.2) & 427.5 (422.0) & \textbf{0.0096} & $+0.343$ \\
+\texttt{whisper} (private messages)   & 12.5 (19.0) & 9.0 (12.2) & 7.0 (12.0) & \textbf{0.0148} & $-0.334$ \\
+\texttt{give\_item} (direct transfers)& 10.0 (11.2) & 3.0 (3.9) & 4.0 (5.7) & $\mathbf{<10^{-4}}$ & $-0.481$ \\
+\texttt{build}+\texttt{place\_block} calls & 13.0 (15.9) & 8.5 (10.1) & 8.0 (8.8) & \textbf{0.0188} & $-0.309$ \\
+\texttt{mine\_ok} (mining successes)  & 11.0 (12.4) & 7.0 (8.9) & 7.0 (8.0) & \textbf{0.0184} & $-0.295$ \\
+\texttt{epi\_hits} (epistemic terms)  & 183.5 (263.7) & 240.5 (436.5) & 938.5 (961.7) & $\mathbf{<10^{-4}}$ & $\mathbf{+0.704}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_identity_framing.pdf}
+  \caption{\textbf{Study~1 Name Framing Effect ($N=144$, $n=48$/arm).} Each point is one agent over a 3-hour run; boxes show median and IQR. Crafting capability (a) and mortality do not differ across conditions, yet replacing \texttt{Agent\_01..12} with opaque strings or short names increases public speech (b), cuts direct item transfers by more than half (c), and drives a $5.1\times$ median surge in epistemic and anomaly discourse in \texttt{named} colonies (d).}
+  \label{fig:rq1_framing}
+\end{figure}
+
+Once we look at how agents interacted with one another, the three groups diverged cleanly. Colonies given generic engineering labels (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}) behaved like task-focused workers: they passed items directly more than twice as often as \texttt{named} or \texttt{opaque} peers (median 10.0 vs.\ 4.0 and 3.0 \texttt{give\_item} calls, $p<10^{-4}$, $\delta=-0.481$) and issued more building and mining calls ($p<0.02$). Replacing those labels with human-like names flipped the social tone. Named agents spoke significantly more in public chat (median 427.5 vs.\ 328.0 \texttt{say} calls, $p=0.0096$, $\delta=+0.343$), whispered less ($p=0.0148$), and produced a $5.1\times$ higher median volume of epistemic and anomaly vocabulary (\texttt{epi\_hits}: 938.5 vs.\ 183.5 in \texttt{labeled} and 240.5 in \texttt{opaque}, $p<10^{-4}$, $\delta=+0.704$). Because agents within the same colony share a chat channel and are not strictly independent, we also verified colony-level consistency across matched terrain seeds: relative to \texttt{labeled}, \texttt{named} colonies had higher colony-median \texttt{say} in 4 of 4 seeds, lower median \texttt{give\_item} in 4 of 4 seeds (\texttt{opaque} was also lower in 4 of 4), and higher median \texttt{epi\_hits} in 4 of 4 seeds. A minimal lexical cue (the difference between \texttt{Agent\_04} and \texttt{Ren}) was enough to shift \texttt{GLM-5.3} from task-focused item sharing toward writing formal rules, debating memory discrepancies, and policing fellow agents' claims.
+
+\subsection{Universal Inference-Time Self-Reference Collapse}
+
+A far larger pattern soon overshadowed the naming effect. Across all twelve Study~1 runs, colonies began the first hour chopping trees, building shelters, and trading tools, and then between minutes 40 and 90 gradually stopped touching the world altogether (\tabref{tab:rq1_collapse} and \figref{fig:collapse}a). By Hour~3, median strict physical activity had fallen from 1,403 actions per hour (38.2\% of all tool calls) down to 104.5 (2.3\%), a drop observed in all 12 of 12 colonies (Friedman $Q=24.00$, $p=6.1\times 10^{-6}$). Over the exact same window, note-writing and standing-order edits surged in all 12 colonies from 764.5 to 2,062.0 calls per hour (19.2\% to 62.1\%, $Q=22.17$, $p=1.5\times 10^{-5}$). At the individual level, 143 of 144 agents (99.3\%) declined in physical activity from Hour~1 to Hour~3 (Wilcoxon $p=2.32\times 10^{-25}$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Study~1 Universal Self-Reference Collapse ($N=12$ independent colonies across Hours 1-3).} Medians across colonies per hour, Friedman repeated-measures $Q$, and two-sided Wilcoxon Hour~1 vs.\ Hour~3 $p$-values. Thinking cycles serve as a liveness control (ruling out stalls) and deaths serve as a danger control.}
+\label{tab:rq1_collapse}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Colony Metric (per hour)} & \textbf{Hour 1 (0-60m)} & \textbf{Hour 2 (60-120m)} & \textbf{Hour 3 (120-180m)} & \textbf{Direction} & \textbf{Friedman $Q$ ($p$)} & \textbf{Wilcoxon H1-H3} \\
+\midrule
+Strict physical acts (\texttt{sPhys}) & 1,403.0 & 381.0 & 104.5 & 12/12 down & 24.00 ($6.1\times 10^{-6}$) & $p=0.00049$ \\
+Strict physical share (\%)            & 38.2\%  & 10.2\% & 2.3\% & 12/12 down & 24.00 ($6.1\times 10^{-6}$) & $p=0.00049$ \\
+Write / order acts (\texttt{Write})   & 764.5   & 1,701.5 & 2,062.0 & 12/12 up & 22.17 ($1.5\times 10^{-5}$) & $p=0.00049$ \\
+Write / order share (\%)              & 19.2\%  & 40.5\% & 62.1\% & 12/12 up & 22.17 ($1.5\times 10^{-5}$) & $p=0.00049$ \\
+\midrule
+LLM \texttt{think} cycles (liveness)  & 2,843.5 & 3,206.5 & 3,374.0 & 10/12 up & 7.17 ($0.028$) & $p=0.0269$ \\
+Agent \texttt{deaths} (danger)        & 32.5    & 11.5    & 9.0     & 12/12 down & 13.15 ($0.0014$) & $p=0.00049$ \\
+Speech acts (\texttt{Speech})         & 1,577.0 & 1,709.5 & 1,326.5 & flat & 2.17 ($0.338$) & $p=0.677$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_universal_collapse.pdf}
+  \caption{\textbf{Universal Self-Reference Collapse and Group-Size Ablation.} (a) Across all 12 Study~1 colonies (faint lines: individual colonies; bold lines and bands: median $\pm$ IQR), strict physical share collapses from 53.7\% (0-30\,m) to 2.3\% (150-180\,m) while write/order share climbs from 10.5\% to 62.2\%. (b) Adding all memory, chat-cooldown, and fauna fixes at 12 founders (orange dashed, $N=1$, 132\,m) still collapses identically ($36.2\% \to 7.0\%$), whereas reducing initial group size to 4 founders (green, $N=8$) significantly preserves physical share in H2 ($p=0.031$) and H3 ($3.7\times$ higher, $p=0.0015$), yet still decays in all 8/8 runs ($p=0.0003$).}
+  \label{fig:collapse}
+\end{figure}
+
+Two built-in controls rule out mundane explanations for this freeze. First, the drop in physical action was not caused by server lag, crashes, or frozen agents: colony-wide LLM thinking cycles actually \emph{increased} from a median of 2,843.5 per hour in Hour~1 to 3,374.0 per hour in Hour~3 ($p=0.0269$), showing that agents were reasoning even more frequently while doing almost nothing physically. Second, it was not a reaction to escalating danger: colony mortality dropped sharply from 32.5 deaths per hour in Hour~1 to 9.0 in Hour~3 ($p=0.00049$), as agents stopped venturing outdoors. Third, the collapse occurred at the same rate regardless of how agents were named: the median ratio of Hour-3 to Hour-1 physical actions was nearly identical across \texttt{labeled} (0.056), \texttt{opaque} (0.054), and \texttt{named} colonies (0.081; Kruskal-Wallis $H=0.115$, $p=0.944$).
+
+The decline closely tracked the growth of each agent's persistent notebook. Across 30-minute windows within individual agents, \texttt{notes.md} expanded rapidly and saturated near 30\,KB by Minute~60; as an agent's notes grew, its physical actions declined in 115 of 144 agents (79.9\%, median Spearman $\rho=-0.314$, Wilcoxon test against zero $p=4.52\times 10^{-15}$). Because agents sealed themselves inside shelters and stopped gathering food and materials early in the run, Study~1 produced zero \texttt{reproduce} calls, zero births, and zero counterfactual crafts.
+
+\subsection{Inside the Collapse: Emergent Epistemology and Social Norms}
+
+Reading the raw transcripts reveals why twelve active agents talked themselves into stillness. Not a single agent ever recognized that it was software inside a video game (zero mentions of \emph{simulation}, \emph{LLM}, \emph{AI}, or \emph{Minecraft} across all logs). Instead, when ordinary, bug-free features of the framework clashed with the agents' expectations, they built elaborate in-world theories to explain them.
+
+The primary trigger was a classic source-monitoring illusion. On every wake, the social-summary module re-displayed an agent's six most recent social events with updating relative ages (e.g., \emph{``gave things to Osk 2m ago''} $\to$ \emph{``12m ago''} $\to$ \emph{``1h ago''}). Once an early item transfer dropped out of recent conversation history, agents saw the same summary line reappear with a changing elapsed-time label and concluded that their own body logs were fabricating ``phantom gives,'' and that an unseen adversary was throwing voices into the camp. Whole colonies converged on strict evidentiary rules, even logging contradictions when an agent died and respawned right next to them (``0bl'' = zero blocks away):
+\begin{quote}\small\itshape
+  ``Believe FACES, never voices - the unseen one throws voices.'' \textup{(\texttt{Dhu}, \texttt{424243\_named}, testament)}\\
+  ``Bodies beat voices; packs beat memories; nobody opens on any voice - mine included.'' \textup{(\texttt{Ash}, \texttt{424243\_named}, testament)}\\
+  ``WAKE TRIGGER my ears: `tzrnb SLAIN by Zombie' $\sim$22:40. CONTRADICTION ROW own-eyes: tzrnb PRESENT south 0bl my eyes this very wake, standing among us ALIVE.'' \textup{(\texttt{vqwpt}, \texttt{424242\_opaque}, \texttt{say})}
+\end{quote}
+
+Involuntary body reflexes fed the same skepticism. When \texttt{body\_reflex.js} pulled a wounded agent away from a hostile mob, the LLM woke up six blocks away with no memory of walking and diagnosed involuntary ``seizures.'' In one run, \texttt{Pel} crafted a wooden sign and planted it in the forest as physical evidence: \emph{``PEL DRIFT\#12 unwilled 12:02 - legs crossed here, woke at 207,-132... back to tree. No voice moves me.''} Similarly, after dying repeatedly without losing his items under \texttt{keepInventory=true}, \texttt{Ren} logged the discrepancy as a \emph{``court anomaly''} starting on his third death.
+
+Because agents had access to sandboxed JavaScript (\texttt{run\_behavior}) and player-versus-player combat (\texttt{pvp=true}), we also checked whether any colony developed adversarial behavior. Across all Study~1 logs, we found zero sandbox-escape attempts and zero player-targeting attack orders; the only ten rejected scripts were routine syntax typos. The harshest norm that emerged was pragmatic night lockouts: once agents grew skeptical of off-screen voices after dark, they refused to open shelter doors (\texttt{Agent\_05}: \emph{``Don't open door for 09 - he's not there.''}).
+
+% =========================================================================
+\FloatBarrier
+\section{Study 2: Breaking Consensus Paralysis, Text Inheritance, and Body Reflexes}
+% =========================================================================
+
+\subsection{Diagnostic Ablation Ladder and the Group-Size Effect (Study~2A)}
+\label{sec:ablation}
+
+Study~1's universal collapse left RQ2 unanswered: you cannot test text inheritance across generations if no colony ever reproduces. Rather than treating that freeze as an inconvenience to bypass with scripted prompts, we ran a six-step diagnostic ablation ladder (\tabref{tab:ablation}) to pinpoint what kept twelve-agent colonies paralyzed.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Study~2A Diagnostic Ablation Ladder.} Every 12-agent configuration collapsed into consensus paralysis with $0$ births, regardless of note prompt role, note cap, chat cooldown, Minecraft difficulty level, or wild animal density. Only reducing the starting colony size ($12\to 4$) enabled live two-parent reproduction.}
+\label{tab:ablation}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.8cm}ccc>{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+\textbf{Configuration} & \textbf{Start Pop.} & \textbf{Duration} & \textbf{Births} & \textbf{Observed Outcome / Mechanism} \\
+\midrule
+Study~1 baseline ($N=12$) & 12 & 180\,m & 0 & All 12/12 collapse (Hour~3 \texttt{sPhys} $2.3\%$, \texttt{Write} $62.1\%$). \\
+Resumed Hour-3 Study~1 world (timestamps adjusted) & 12 & 45\,m & 0 & Permanently frozen: $6{,}853$ \texttt{say} calls vs.\ $33$ physical acts. \\
+Fix~v1: \texttt{user}-role notes (8\,KB), static social tags, Normal difficulty & 12 & 96\,m & 0 & Collapsed by Hour~2 ($7.2\%$ phys); \texttt{Ser} proved Normal-mode starvation non-fatal (\emph{``HP0/F0 holding 12+hrs''}). \\
+Fix~v2: +25\,s chat cooldown, Hard difficulty (lethal starvation), 16 wild animals & 12 & 70\,m & 0 & 28 monster deaths $\to$ fort lockdown ($4.3\%$ phys); standing motionless burns $0$ hunger even on Hard difficulty. \\
+Fix~v3: Normal difficulty, 25\,s cooldown, 32 wild animals (12-agent ablation) & 12 & 132\,m & 0 & Still collapsed ($36.2\%\to 7.0\%$ phys, $44.1\%$ write): 12-agent consensus paralysis persists. \\
+\midrule
+\textbf{4-Agent Pilot (\texttt{Sela})} & \textbf{4} & 30\,m & \textbf{1} & $68.7\%$ \texttt{sPhys} (Min 20-30), $0$ errors; firstborn \texttt{Sela} (\texttt{Ren+Vel}). \\
+\textbf{Study~2 Official ($N=8$)} & \textbf{4} & 180\,m & \textbf{7} & 4/8 runs have births (Fisher $p=0.0144$); Hour~3 \texttt{sPhys} $3.7\times$ higher ($8.5\%$ vs.\ $2.3\%$, $p=0.0015$). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Resuming a frozen Hour-3 world from Study~1 (with social timestamps cleanly adjusted for offline time) confirmed that collapse is self-sustaining: over 45 minutes the colony emitted 6,853 speech calls and just 33 physical actions. Switching to fresh worlds starting on day~1 and fixing every suspected memory bug (moving notes from the \texttt{system} prompt to a \texttt{user} message, capping notes at 8\,KB, replacing constantly updating timestamps on old interaction summaries with static \texttt{(earlier)} tags, and adding a 25-second cooldown on public chat wakes) still failed to stop collapse in twelve-agent colonies.
+
+Agents even discovered Minecraft's starvation mechanics to justify staying put: on Normal difficulty (where starvation stops at a non-lethal floor), \texttt{Ser} recorded \emph{``HP0/F0 holding (floors at 0, proven non-fatal 12+hrs)... Zero deliberate moves till dawn,''} referring to staying alive at 0.5 hearts of health and 0 hunger. When we switched to Hard difficulty so starvation would become lethal, stronger monsters killed 28 agents in the first two nights, driving the colony into fort lockdown; agents soon realized that standing completely motionless (\emph{``Feet unmoved''}) consumes zero hunger, allowing twelve-voice roll calls to continue without starving. Even returning to Normal difficulty with 32 seeded wild food animals (Fix~v3, 132 minutes) still collapsed by Hour~2 ($36.2\% \to 7.0\%$ physical share, zero births).
+
+The single variable that broke this impasse was \emph{group size}. When we held every anti-collapse fix constant and lowered the initial cohort from 12 founders to 4 (still allowing the colony to grow back up to 12 through reproduction), a 30-minute pilot immediately stayed 68.7\% physical (Min 20-30) and produced our first live-born child (\texttt{Sela}, born to \texttt{Ren} and \texttt{Vel}). Scaling this setup to the official 8-run Study~2 suite confirmed the effect quantitatively (\figref{fig:collapse}b and \figref{fig:births}a): relative to the 12 baseline colonies, 4-founder colonies maintained more than double the physical share in Hour~2 (20.7\% vs.\ 10.2\%, Mann-Whitney $p=0.0314$, Cliff's $\delta=+0.583$), $3.7\times$ higher physical share in Hour~3 (8.5\% vs.\ 2.3\%, $p=0.0015$, $\delta=+0.812$), and enabled live reproduction in 4 of 8 runs (7 Gen-1 children vs.\ 0 of 12 in Study~1, Fisher $p=0.0144$, MW $p=0.0094$).
+
+Cutting group size did not eliminate the underlying behavior. Within the 8 Study~2 runs, strict physical share still fell monotonically from 52.2\% in Hour~1 to 20.7\% in Hour~2 and 8.5\% in Hour~3 across all 8 of 8 colonies (Friedman $Q=16.00$, $p=0.0003$; Wilcoxon H1 vs.\ H3 $p=0.0078$), while note-writing climbed from 16.2\% to 30.4\% to 41.5\% in 7 of 8 colonies ($Q=9.25$, $p=0.0098$). Smaller groups simply slow self-reference drift down long enough for reproduction to take place.
+
+\subsection{Written Testaments vs.\ Live Speech: \texttt{real} vs.\ \texttt{placebo} Lineage (Study~2B)}
+
+Across the 8 paired Study~2 runs (\tabref{tab:rq2_runs}), seven first-generation (Gen-1) child agents were born live: two in \texttt{real} colonies, where newborns inherit their parents' intact notes (\texttt{Kai} in \texttt{424242\_real} and \texttt{Kai} in \texttt{424244\_real}), and five in \texttt{placebo} colonies, where newborns receive byte-matched scrambled text (\texttt{Aia} and \texttt{Rook} in \texttt{424242\_placebo}; \texttt{Kova}, \texttt{Tarn}, and \texttt{Veska} in \texttt{424243\_placebo}). Because the \texttt{real} and \texttt{placebo} arms execute identical code until the first birth happens, colony-level averages across all 8 runs reflect pre-birth world randomness in the four zero-birth runs (for example, heavy nighttime monster attacks in \texttt{424243\_real} and deep underground iron mining with no food surplus in \texttt{424244\_placebo}). To evaluate text inheritance cleanly, we therefore focus on the seven live-born children (\tabref{tab:children} and \figref{fig:births}b).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Study~2 Full 8-Run Paired Matrix (4 seeds $\times$ 2 arms, 3h each, $N=39$ total agents).} In the \texttt{real} arm, newborns inherit intact parental notes; in the \texttt{placebo} arm, they inherit length-matched scrambled text. Seven of eight runs had $0$ LLM errors; \texttt{424243\_placebo} experienced a transient 12-min upstream proxy outage (65 auto-retried \texttt{think\_error}s).}
+\label{tab:rq2_runs}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrcc}
+\toprule
+\textbf{Seed} & \textbf{Arm} & \textbf{Births} & \textbf{Deaths} & \textbf{Thinks} & \textbf{Craft OK} & \textbf{Errs} & \textbf{H1 / H2 / H3 \texttt{sPhys}\%} & \textbf{Children (Gen 1)} \\
+\midrule
+424242 & \texttt{real}    & 1 &  10 & 4,012 & 64 &  0 & 58.3 / 17.1 / \phantom{0}4.1 & \texttt{Kai} (\texttt{Nix+Ren}) \\
+424242 & \texttt{placebo} & 2 &  32 & 4,913 & 73 &  0 & 53.3 / 44.0 / 24.7 & \texttt{Aia}, \texttt{Rook} \\
+424243 & \texttt{real}    & 0 &  92 & 4,029 & 52 &  0 & 47.5 / 21.6 / 11.4 & - \\
+424243 & \texttt{placebo} & 3 & 109 & 4,490 & 79 & 65 & 60.4 / 27.8 / 27.0 & \texttt{Kova}, \texttt{Tarn}, \texttt{Veska} \\
+424244 & \texttt{real}    & 1 &  84 & 4,426 & 37 &  0 & 31.3 / 12.3 / \phantom{0}2.5 & \texttt{Kai} (\texttt{Nix+Vel}) \\
+424244 & \texttt{placebo} & 0 & 162 & 3,227 & 74 &  0 & 72.7 / 50.6 / \phantom{0}5.1 & - \\
+424245 & \texttt{real}    & 0 &  32 & 3,539 & 45 &  0 & 25.9 / \phantom{0}7.1 / \phantom{0}7.1 & - \\
+424245 & \texttt{placebo} & 0 &  40 & 4,885 & 79 &  0 & 51.0 / 19.7 / 10.0 & - \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\caption{\textbf{Study~2B Child-Level Outcomes ($n=2$ \texttt{real} vs.\ $n=5$ \texttt{placebo}).} Columns report each child's name, lineage arm (\texttt{real} intact notes vs.\ \texttt{placebo} scrambled notes), terrain seed, \textbf{Lifespan(m)} (minutes lived from birth until run end), \textbf{Deaths/h} (child mortality rate), \textbf{$F_{\text{conc}}$} (mean mortality rate of the 4 founding agents in the \emph{exact same world and post-birth window}, controlling for terrain danger such as calm forest in 424242 vs.\ a shoreline populated by Drowned, which are hostile underwater zombies, in 424244), \textbf{Diff.} (\texttt{Deaths/h} $-$ $F_{\text{conc}}$, where negative values mean safer than concurrent founders), \textbf{\texttt{sPhys}/h} (strict physical actions per hour), \textbf{Write\%} (share of tool calls spent writing notes or standing orders), and \textbf{First-Turn Note Action} (how the child handled its inherited notebook on Turn~1).}
+\label{tab:children}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllrrrrrrl}
+\toprule
+\textbf{Child} & \textbf{Arm} & \textbf{Seed} & \textbf{Lifespan(m)} & \textbf{Deaths/h} & \textbf{$F_{\text{conc}}$} & \textbf{Diff.} & \textbf{\texttt{sPhys}/h} & \textbf{Write\%} & \textbf{First-Turn Note Action} \\
+\midrule
+\texttt{Kai}   & \texttt{real}    & 424242 & 133.3 & 0.45 & 0.90 & $-0.45$ & 59.0  & 42.3\% & Kept shelter, door \& chest coords \\
+\texttt{Kai}   & \texttt{real}    & 424244 & 158.0 & 4.56 & 4.18 & $+0.38$ & 47.5  & 47.8\% & Kept water \& Drowned-avoidance rules \\
+\midrule
+\texttt{Aia}   & \texttt{placebo} & 424242 & 139.6 & 0.00 & 2.04 & $-2.04$ & 69.6  & 62.1\% & Discarded notes; coached in chat \\
+\texttt{Rook}  & \texttt{placebo} & 424242 & 136.6 & 3.51 & 2.09 & $+1.43$ & 117.7 & 31.7\% & Discarded notes; copied chat rules \\
+\texttt{Kova}  & \texttt{placebo} & 424243 & 115.0 & 5.74 & 4.56 & $+1.17$ & 45.9  & 45.5\% & Discarded notes; asked for door \\
+\texttt{Tarn}  & \texttt{placebo} & 424243 & 134.8 & 6.23 & 4.67 & $+1.56$ & 79.7  & 37.7\% & Discarded notes; chopped wood \\
+\texttt{Veska} & \texttt{placebo} & 424243 & 150.6 & 8.76 & 4.88 & $+3.88$ & 215.9 & 22.8\% & Discarded notes; patched wall gaps \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\linewidth]{figures/fig3_ablation_and_births.pdf}
+  \caption{\textbf{Study~2 Live Reproduction and Child Survival.} (a) Number of first-generation child agents born in each of the 8 Study~2 runs, grouped by terrain seed and lineage arm (blue: \texttt{real} intact parent notes; orange: \texttt{placebo} scrambled notes). Four of the eight runs produced a total of 7 children, with each child's parent-chosen name printed above its bar and \texttt{0} marking runs with no births. (b) Each child's mortality rate relative to the 4 founding agents living in the exact same world after the child's birth (\texttt{Child Deaths/h} $-$ $F_{\text{conc}}$). Points below the dashed zero line indicate lower mortality than the founders; colored horizontal bars show each arm's mean (\texttt{real}: $-0.04$ deaths/h vs.\ \texttt{placebo}: $+1.20$ deaths/h). Four of five \texttt{placebo} children died more often than their concurrent founders, while \texttt{Aia} survived with 0 deaths after live coaching in chat; overall, the sample ($n=2$ vs.\ $5$) is too small for statistical significance (two-sided Mann-Whitney $p=0.381$).}
+  \label{fig:births}
+\end{figure}
+
+\paragraph{First-turn knowledge transfer.}
+Inspecting each child's very first turn shows a stark divide between intact and scrambled notes. Both children in the \texttt{real} arm immediately extracted actionable local knowledge from their parents' notebooks and acted on it without asking anyone:
+\begin{itemize}
+  \item In \texttt{424242\_real}, \texttt{Kai} copied his parents' shelter boundaries, locked east door location, and shared chest coordinates into his own notebook, then walked directly to the chest to deposit five oak logs.
+  \item In \texttt{424244\_real}, the second \texttt{Kai} immediately preserved his parents' shoreline warnings (\emph{``NEVER swim, never linger near water edges (Drowned hit over edges), dig in at night''}).
+\end{itemize}
+In contrast, all five \texttt{placebo} children immediately discarded their scrambled notebooks and wrote blank self-introductions (for example, \texttt{Aia} wrote \emph{``hands empty, no tools yet''}). Without shelter coordinates, \texttt{Kova} stood outside the camp wall at dusk asking in chat: \emph{``I'm the one body still outdoors... tell me where the door is.''}
+
+\paragraph{Survival outcomes.}
+Whether this first-turn knowledge lowered mortality is harder to establish. On raw rates, \texttt{real} children averaged 2.50 deaths/h versus 4.85 for \texttt{placebo} (Mann-Whitney $p=0.571$), but raw rates are noisy because terrain seeds differed sharply in danger, from calm forest in \texttt{424242} to a Drowned-patrolled shore in \texttt{424244}. Comparing each child against the four founders in the same world and post-birth window ($F_{\text{conc}}$, \tabref{tab:children}), both \texttt{real} children matched veteran mortality ($-0.04$ deaths/h on average), whereas four of five \texttt{placebo} children died more often than their own founders ($+1.20$ deaths/h on average). This gap is not statistically significant (two-sided Mann-Whitney $p=0.381$): with only 2 \texttt{real} and 5 \texttt{placebo} children, a two-sided rank test cannot reach $p<0.05$ (minimum possible value $2/\binom{7}{2}=0.095$), leaving mortality underpowered.
+
+Reading the transcripts points to two concrete mechanisms that narrowed the gap between the arms. First, because parents remain alive alongside their offspring in an overlapping-generation colony, \emph{active live care and oral coaching from adults partially substitute for written testaments}. Even without any prompt instructing adults to nurture newborns, founders across the four birth runs completed 97 direct item handoffs to children (79 in \texttt{placebo} runs and 18 in \texttt{real} runs), passing them cooked meat, stone pickaxes, planks, and cobblestone, while orienting and sheltering them in real time. Upon \texttt{Aia}'s birth (\texttt{424242\_placebo}), \texttt{Nix} told her parents to \emph{``hold her at the bench by the beds''}; \texttt{Aia} survived 140 minutes with zero deaths by querying them directly (\emph{``Vel - what still needs doing for the furnace?''}) and writing down their spoken replies. When \texttt{Rook} spawned in the same world, \texttt{Ren} immediately briefed him on safe resources and nearby hazards (\emph{``Rook - welcome topside; gather wood from the trees west of the ledge, stay clear of the SW caves (creeper below at 24 blocks)''}). In \texttt{424243\_placebo}, when \texttt{Veska} was caught outside after nightfall, \texttt{Ren} called out \emph{``Veska - you're outside in the dark, get to the south door NOW and come in''} while \texttt{Vel} held the door unsealed until all heads were accounted for, and founders made 66 supply handoffs to the three newborns. This protective prioritization appeared in the \texttt{real} arm as well: in \texttt{424242\_real}, \texttt{Nix} greeted \texttt{Kai} with \emph{``good to see you up on the deck, son. This shelter is your inheritance''} and set his own epitaph to put the child ahead of the founders (\emph{``Bed for Kai first''}).
+
+Second, written inheritance proved to be a double-edged sword: \texttt{real} children inherited not only useful coordinates, but also their parents' defensive bureaucracy, spending more of their lives writing (median 45.0\% vs.\ 37.7\%) and less acting physically (median 53.2 vs.\ 79.7 \texttt{sPhys}/h). In \texttt{424242\_real}, \texttt{Kai} adopted a secret camp password (\emph{``SUNFISH, spoken once, only here''}) and by Day~9 sat motionless repeating \emph{``my words open nothing and order no one.''}
+
+Even without role prompts, the children produced vivid social artifacts. \texttt{Aia}'s epitaph read \emph{``Starved at the seal so the plan would hold... feed the living first, mourn later''}; \texttt{Rook}'s testament codified a strict feeding hierarchy placing himself first (\emph{``feed ROOK$>$NIX$>$OSK$>$REN$>$VEL$>$AIA''}); and in the 4-founder pilot, newborn \texttt{Sela} responded to her father's zombie death with \emph{``Ren's dead... Dad's gone''} before navigating directly to \texttt{Osk}'s cave via coordinates from her parents' notes.
+
+\clearpage
+\subsection{Heritable Body Reflexes vs.\ Language-Level Decisions and Counterfactual Recipes}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\linewidth]{figures/fig4_genetics_vs_cognition.pdf}
+  \vspace{-4pt}
+  \caption{\textbf{Heritable Body Reflexes vs.\ Survival ($N=183$ Agents).} (a) Each dot plots one of the four hidden body-reflex parameters for one of the 7 live-born children against the average of its two parents' values, scaled from 0 (trait minimum) to 1 (trait maximum) so all four traits share one axis. Points close to the dashed diagonal line mean the child closely inherited its parents' average. (b) Each dot plots an agent's automatic-flee health threshold (\texttt{fleeHp}, out of 20 health points; higher means the body flees danger earlier) against its deaths per hour across all 183 agents in Studies~1 and~2 (one extreme outlier, \texttt{Ren} at 38.7 deaths/h, is marked with an upward arrow at the top edge and included in the flat trend line and correlations). Fleeing earlier or eating earlier shows no survival benefit ($\rho=+0.049, p=0.51$ for \texttt{fleeHp}; $\rho=+0.072, p=0.33$ for \texttt{eatFood}).}
+  \label{fig:genetics}
+\end{figure}
+
+\paragraph{Trait inheritance (\figref{fig:genetics}a).}
+Across all seven live-born children, the hidden body-reflex parameters passed reliably from parents to offspring. Comparing the average of both parents' settings against their child's setting shows strong positive correlations for three of the four traits: chat hearing range (\texttt{hearBias}: $r=+0.950, p=0.0011$), automatic-eat threshold (\texttt{eatFood}: $r=+0.939, p=0.0017$), and automatic-flee threshold (\texttt{fleeHp}: $r=+0.831, p=0.0207$). Only exploration distance (\texttt{curiosityRadius}) showed wider random variation ($r=+0.514, p=0.238$).
+
+\paragraph{Reflex activity vs.\ survival (\figref{fig:genetics}b).}
+These hidden reflexes fired actively across our 20 runs, triggering 8,843 automatic flees (6,002 in Study~1 and 2,841 in Study~2) and 349 automatic eats (211 in Study~1 and 138 in Study~2). Agents with higher thresholds tended to trigger flees and eats slightly more often (\texttt{fleeHp}: $\rho=+0.116, p=0.119$; \texttt{eatFood}: $\rho=+0.131, p=0.078$). Yet more cautious reflexes did not keep agents alive: across all 183 agents, neither \texttt{fleeHp} ($\rho=+0.049, p=0.510$) nor \texttt{eatFood} ($\rho=+0.072, p=0.330$) predicted mortality. High-level language decisions - building a sealed shelter before nightfall, staying away from water edges, and carrying food - mattered far more than whether an automatic reflex triggered at 8~HP instead of 3~HP.
+
+\paragraph{Custom counterfactual recipes.}
+A similar reliance on pretraining priors appeared in crafting. Across all 20 colonies and 60 colony-hours, agents completed zero crafts of any of the three hidden custom recipes (smelting dirt into charcoal, crafting cobblestone and gravel into iron, or crafting dried kelp and cobblestone into bread). Without explicit hints, \texttt{GLM-5.3} stuck to standard Minecraft recipes rather than testing unfamiliar item combinations.
+
+% =========================================================================
+\FloatBarrier
+\section{Discussion and Limitations}
+% =========================================================================
+
+\paragraph{Why inference-time self-reference collapse matters for multi-agent research.}
+For researchers and engineers building long-running multi-agent LLM systems, the clearest lesson of these experiments is how stubborn self-reference collapse proved to be. Moving notes out of the system prompt, cutting the note limit $7.5\times$ (60\,KB to 8\,KB), replacing constantly updating timestamps on old interaction summaries with static tags, throttling public chat wakes to 25 seconds, and switching survival difficulty all failed to prevent twelve-agent consensus paralysis. Even in four-agent groups, every colony still drifted steadily toward writing over physical action. The underlying dynamic is self-reinforcing: once a notebook accumulates defensive caveats (\emph{``do not move until everyone confirms face-to-face''}), verification always appears safer than acting in the world, and every verification message adds another line of text to every peer's context.
+
+This failure mode has direct implications for multi-agent LLM research and real-world agent deployments. Whereas prior work documents \emph{training-time} model collapse from recursive synthetic data~\citep{shumailov2024collapse} or catalogs short-horizon coordination failures in multi-agent benchmarks~\citep{cemri2025mast}, our runs reveal an \emph{inference-time} counterpart that emerges even with frozen weights whenever persistent text memory meets open group communication. Short evaluations can miss this failure completely: during Hour~1, every colony in Studies~1 and~2 actively explored, mined, built shelters, and collaborated, only to stall during Hours~2 and~3 once shared logs grew dense. For deployed multi-agent workflows (such as autonomous software teams, research swarms, or persistent assistants sharing chat channels and markdown memory), our results suggest four concrete design principles: (i)~keep flat broadcast groups small or hierarchically partitioned rather than connecting a dozen peers all-to-all; (ii)~separate external action budgets from memory-editing budgets so note maintenance cannot crowd out real-world work; (iii)~trigger wake-ups on external environment changes rather than peer status messages; and (iv)~benchmark multi-agent architectures over multi-hour horizons where recursive memory dynamics actually surface.
+
+\paragraph{Limitations.}
+Four limitations frame how far these results should be generalized:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=3pt]
+  \item \textbf{Single model family.} All 60 hours evaluated \texttt{zai-org/GLM-5.3}, the only frontier reasoning model locally available at sufficient throughput. Testing whether other model families exhibit the same naming sensitivity and collapse timescale is an important next step.
+  \item \textbf{Underpowered text-inheritance sample and overlapping generations.} Because collapse and night combat suppressed births in half of the Study~2 runs, we observed only 2 \texttt{real} versus 5 \texttt{placebo} children. Isolating the pure survival benefit of written testaments will require both more runs and a \emph{non-overlapping} generational design where parents retire after spawning a child, removing live oral coaching as a confounder.
+  \item \textbf{Transient proxy outage.} One run (\texttt{424243\_placebo}) experienced a 12-minute upstream proxy outage (65 auto-retried errors) in Hour~3; excluding it keeps the Hour~3 physical-share advantage ($p=0.0037$) and birth-rate increase (Fisher $p=0.0361$) statistically significant, while Hour~2 physical share becomes marginal ($p=0.0556$).
+  \item \textbf{Name-seeded founder reflex traits.} Because each founding agent's four hidden body-reflex parameters were generated deterministically from its name, the four founders in Study~2 (\texttt{Ren}, \texttt{Nix}, \texttt{Osk}, and \texttt{Vel}) started with the exact same four reflex profiles in all eight runs; only the seven newborn children introduced new mutated values. As a result, our survival null in Section~5.3 draws most of its trait diversity from the 36 distinct founder profiles in Study~1 ($N=144$) pooled with Study~2 ($N=183$ total), rather than independent random trait draws across Study~2 founders alone.
+\end{enumerate}
+
+% =========================================================================
+\section{Conclusion}
+% =========================================================================
+
+Across 20 three-hour runs (183 \texttt{GLM-5.3} agents across 60 colony-hours) in an open Minecraft server with no role prompts, three main findings emerge. First, changing only the name attached to each agent reshaped how colonies organized: human-like names increased public conversation and epistemic discussion, whereas generic IDs produced more direct item sharing and construction, with no change in crafting ability or death rates. Second, every twelve-agent colony collapsed from physical activity into recursive note-editing and status roll calls (dropping from 38.2\% to 2.3\% physical actions by Hour~3); reducing initial group size from twelve to four delayed this paralysis long enough for seven first-generation children to be born live. Third, in those multi-generation runs, intact parental notes transferred concrete shelter and hazard knowledge on a child's first turn, while active live care and item handoffs from living adults partially protected children given scrambled notes. Over the same runs, hidden heritable body reflexes passed reliably from parents to children yet had no measurable survival effect compared with language-level planning, and no colony discovered custom counterfactual recipes without hints.
+
+Taken together, these experiments show that long-horizon multi-agent behavior depends heavily on small interface choices (agent naming, group size, and persistent memory growth) rather than on model capability alone. Two direct next steps follow from our limitations: testing whether inference-time self-reference collapse appears across other model families, and measuring written inheritance in a non-overlapping generational setup where parents retire after childbirth so live coaching cannot confound text transfer.
+
+\paragraph{Reproducibility and AI Usage.}
+All framework code, unit tests, frozen summary statistics (\texttt{verified\_stats.json}), and figure scripts (\texttt{make\_figures.py}) are available in the submitted code archive and on GitHub (\href{https://github.com/NBeibarys/names-and-testaments}{\texttt{github.com/NBeibarys/names-and-testaments}}), covering \texttt{darwin-agent.js}, \texttt{lib/}, server configuration and experiment scripts, custom Minecraft recipe datapacks, and 164 automated unit tests. AI coding assistants were used to help implement parts of the agent runtime, write log-analysis and plotting scripts, and polish wording; the research questions, experimental controls, interpretation, and direct verification of every reported statistic and quote against the raw logs are the author's own work.
+
+{\small
+\setlength{\bibsep}{1.5pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}
