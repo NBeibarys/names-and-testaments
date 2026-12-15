@@ -102,14 +102,24 @@ cd paper && tectonic main.tex
 # or: pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
-### 4. Running live colonies (optional)
+### 4. Running live colonies with your own LLM
 
-Set `SERVER_DIR` to a local Paper 1.21.4 server directory and configure an OpenAI-compatible LLM endpoint (`OPENAI_API_KEY` / `OPENAI_BASE_URL` / `DARWIN_MODEL`), then configure a seed and launch:
+`darwin-agent.js` works with any OpenAI-compatible streaming tool-calling endpoint (`POST $LLM_BASE/v1/chat/completions`), including OpenAI, OpenRouter, LiteLLM, vLLM, and Ollama.
 
-```bash
-python3 configure_server.py --server-dir "$SERVER_DIR" --seed 424242 --difficulty normal --install-datapack
-SERVER_DIR="$SERVER_DIR" ./run_rq2_fresh.sh
-```
+1. Run a local Paper 1.21.4 server with `online-mode=false` and `enable-rcon=true` in `server.properties`, then apply the experimental controls and counterfactual datapack:
+   ```bash
+   python3 configure_server.py --server-dir "$SERVER_DIR" --seed 424242 --difficulty normal --install-datapack
+   ```
+2. Copy `.env.example` to `.env` and set `LLM_BASE`, `LLM_MODEL`, `LLM_KEY`, and `RCON_PASS` (set `DARWIN_REASONING_EFFORT=none` for non-reasoning models such as `gpt-4o`):
+   ```bash
+   cp .env.example .env
+   ```
+3. Launch a single agent, a custom colony, or the full Study 2 paired suite:
+   ```bash
+   BOT_NAME=Ren ./start-agent.sh                                 # single agent
+   N_AGENTS=4 DARWIN_IDENTITY_MODE=named ./start-colony.sh       # 4-agent colony
+   SERVER_DIR="$SERVER_DIR" ./run_rq2_fresh.sh                   # Study 2 paired suite
+   ```
 
 ---
 

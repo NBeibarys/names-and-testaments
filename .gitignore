@@ -8,6 +8,7 @@ venv/
 # Secrets & local runtime configs
 .env
 .env.*
+!.env.example
 
 # Raw logs, world saves, archives
 /experiments/

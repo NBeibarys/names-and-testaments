@@ -288,7 +288,10 @@ function sleepP(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function llmCall(messages, tools, effort, opts) {
   const onController = opts && typeof opts.onController === 'function' ? opts.onController : null;
   let lastAc = null;
-  const body = { model: CFG.llmModel, messages, stream: true, stream_options: { include_usage: true }, reasoning_effort: effort };
+  const body = { model: CFG.llmModel, messages, stream: true, stream_options: { include_usage: true } };
+  if (effort && !['none', 'off', 'false', '0'].includes(String(effort).toLowerCase())) {
+    body.reasoning_effort = effort;
+  }
   if (tools) { body.tools = tools; body.tool_choice = 'auto'; }
   // no max_tokens, no temperature: the model chooses how long to think and answer
   const attempt = async () => {
