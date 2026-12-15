@@ -45,7 +45,7 @@
   {\large\bfseries Beibarys Nyussupov}\\[0.2em]
   Center for Data Science, New York University\\
   \texttt{bn2426@nyu.edu}\\[0.15em]
-  {\small DS-GA 1011: Fundamentals of Natural Language Processing: Final Project Report}\\[0.2em]
+  {\small DS-GA 1011: Fundamentals of Natural Language Processing - Final Project Report}\\[0.2em]
   {\small Code: \url{https://github.com/NBeibarys/names-and-testaments}}
 \end{center}
 
@@ -117,7 +117,7 @@ Before collecting experimental data, we verified our complete agent-server frame
 \begin{itemize}
   \item \textbf{Study~1 (RQ1: 12 runs, 36 hours, $N=144$ agents).} Four terrain seeds crossed with three identity conditions: \texttt{labeled} (\texttt{Agent\_01}, \ldots, \texttt{Agent\_12}), \texttt{opaque} (random five-letter strings such as \texttt{xdhsx}), and \texttt{named} (short names such as \texttt{Ren}, \texttt{Nix}, and \texttt{Ash}). Each colony started with 12 founding agents, personal notes injected into the high-priority \texttt{system} prompt message (60\,KB cap), Easy difficulty, and a reproduction cost of 3 loaves of bread (requiring wheat farming). Zero LLM \texttt{think\_errors} occurred across all 12 clean runs (one early \texttt{424244\_opaque} run suffered 71 server connection errors and was archived and cleanly rerun).
   \item \textbf{Diagnostic Ablation Ladder (6 runs, 10-132 minutes).} Between Studies~1 and~2, we ran six targeted diagnostic runs (detailed in \secref{sec:ablation}) to isolate why Study~1 colonies froze and never reproduced. We tested moving notes out of the \texttt{system} prompt, shrinking the note cap, replacing constantly updating timestamps on old interaction summaries with static labels, throttling public chat wakes, raising survival difficulty, and adding wild food animals. Every twelve-agent fix still collapsed with zero births; only reducing the starting group to four agents broke the deadlock, resulting in a 132-minute 12-agent ablation and a 30-minute 4-agent pilot (which produced our first live-born child agent, named \texttt{Sela} by its parents).
-  \item \textbf{Study~2 (RQ2: 8 paired runs, 24 hours, $N=39$ agents).} Guided by these diagnostic findings (\secref{sec:ablation}), we paired four matched seeds across two lineage arms (\texttt{real} vs.\ \texttt{placebo}), using \texttt{named} identity and starting with 4 founding agents (\texttt{Ren}, \texttt{Osk}, \texttt{Vel}, \texttt{Nix}) who could grow the colony up to 12 agents through reproduction. Both arms shared the exact anti-collapse settings validated in our diagnostics: personal notes moved from the \texttt{system} prompt to a regular \texttt{user} message (8\,KB cap); old interaction summaries stopped showing a constantly updating age (replacing labels like \texttt{45m ago} with a fixed \texttt{(earlier)} tag once an event was over 10 minutes old); a 25-second cooldown on how often overheard public chat could wake an agent (while private whispers and reproduction proposals remained instant); Normal difficulty; 32 wild passive food animals (8 each of pigs, cows, sheep, and chickens) placed naturally within 8-40 blocks of spawn so agents could hunt without starting with free items; a reproduction cost of 2 units of any safe food (1 per parent); and a short message (identical in both the \texttt{real} and \texttt{placebo} arms) letting agents know that the colony could grow through reproduction and that non-standard crafting recipes existed in the world. Seven of eight runs finished with zero LLM errors; \texttt{424243\_placebo} experienced a transient 12-minute upstream proxy outage (65 auto-retried \texttt{think\_error}s, $\sim$94\% clean uptime) and completed normally.
+  \item \textbf{Study~2 (RQ2: 8 paired runs, 24 hours, $N=39$ agents).} Guided by these diagnostic findings (\secref{sec:ablation}), we paired four matched seeds across two lineage arms (\texttt{real} vs.\ \texttt{placebo}), using \texttt{named} identity and starting with 4 founding agents (\texttt{Ren}, \texttt{Osk}, \texttt{Vel}, \texttt{Nix}) who could grow the colony up to 12 agents through reproduction. Both arms shared the exact anti-collapse settings validated in our diagnostics: personal notes moved from the \texttt{system} prompt to a regular \texttt{user} message (8\,KB cap); old interaction summaries stopped showing a constantly updating age (replacing labels like \texttt{45m ago} with a fixed \texttt{(earlier)} tag once an event was over 10 minutes old); a 25-second cooldown on how often overheard public chat could wake an agent (while private whispers and reproduction proposals remained instant); Normal difficulty; 32 wild passive food animals (8 each of pigs, cows, sheep, and chickens) placed naturally within 8-40 blocks of spawn so agents could hunt without starting with free items; a reproduction cost of 2 units of any safe food (1 per parent); and a short message (identical in both the \texttt{real} and \texttt{placebo} arms) letting agents know that the colony could grow through reproduction and that non-standard crafting recipes existed in the world. Seven of eight runs finished with zero LLM errors; \texttt{424243\_placebo} experienced a transient 12-minute upstream proxy outage (65 auto-retried \texttt{think\_errors}, $\sim$94\% clean uptime) and completed normally.
 \end{itemize}
 
 \paragraph{Statistical methodology.}
@@ -205,7 +205,7 @@ Speech acts (\texttt{Speech})         & 1,577.0 & 1,709.5 & 1,326.5 & flat & 2.1
   \label{fig:collapse}
 \end{figure}
 
-Two built-in controls rule out mundane explanations for this freeze. First, the drop in physical action was not caused by server lag, crashes, or frozen agents: colony-wide LLM thinking cycles actually \emph{increased} from a median of 2,843.5 per hour in Hour~1 to 3,374.0 per hour in Hour~3 ($p=0.0269$), showing that agents were reasoning even more frequently while doing almost nothing physically. Second, it was not a reaction to escalating danger: colony mortality dropped sharply from 32.5 deaths per hour in Hour~1 to 9.0 in Hour~3 ($p=0.00049$), as agents stopped venturing outdoors. Third, the collapse occurred at the same rate regardless of how agents were named: the median ratio of Hour-3 to Hour-1 physical actions was nearly identical across \texttt{labeled} (0.056), \texttt{opaque} (0.054), and \texttt{named} colonies (0.081; Kruskal-Wallis $H=0.115$, $p=0.944$).
+Three built-in controls rule out mundane explanations for this freeze. First, the drop in physical action was not caused by server lag, crashes, or frozen agents: colony-wide LLM thinking cycles actually \emph{increased} from a median of 2,843.5 per hour in Hour~1 to 3,374.0 per hour in Hour~3 ($p=0.0269$), showing that agents were reasoning even more frequently while doing almost nothing physically. Second, it was not a reaction to escalating danger: colony mortality dropped sharply from 32.5 deaths per hour in Hour~1 to 9.0 in Hour~3 ($p=0.00049$), as agents stopped venturing outdoors. Third, the collapse occurred at the same rate regardless of how agents were named: the median ratio of Hour-3 to Hour-1 physical actions was nearly identical across \texttt{labeled} (0.056), \texttt{opaque} (0.054), and \texttt{named} colonies (0.081; Kruskal-Wallis $H=0.115$, $p=0.944$).
 
 The decline closely tracked the growth of each agent's persistent notebook. Across 30-minute windows within individual agents, \texttt{notes.md} expanded rapidly and saturated near 30\,KB by Minute~60; as an agent's notes grew, its physical actions declined in 115 of 144 agents (79.9\%, median Spearman $\rho=-0.314$, Wilcoxon test against zero $p=4.52\times 10^{-15}$). Because agents sealed themselves inside shelters and stopped gathering food and materials early in the run, Study~1 produced zero \texttt{reproduce} calls, zero births, and zero counterfactual crafts.
 
@@ -271,7 +271,7 @@ Across the 8 paired Study~2 runs (\tabref{tab:rq2_runs}), seven first-generation
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
-\caption{\textbf{Study~2 Full 8-Run Paired Matrix (4 seeds $\times$ 2 arms, 3h each, $N=39$ total agents).} In the \texttt{real} arm, newborns inherit intact parental notes; in the \texttt{placebo} arm, they inherit length-matched scrambled text. Seven of eight runs had $0$ LLM errors; \texttt{424243\_placebo} experienced a transient 12-min upstream proxy outage (65 auto-retried \texttt{think\_error}s).}
+\caption{\textbf{Study~2 Full 8-Run Paired Matrix (4 seeds $\times$ 2 arms, 3h each, $N=39$ total agents).} In the \texttt{real} arm, newborns inherit intact parental notes; in the \texttt{placebo} arm, they inherit length-matched scrambled text. Seven of eight runs had $0$ LLM errors; \texttt{424243\_placebo} experienced a transient 12-min upstream proxy outage (65 auto-retried \texttt{think\_errors}).}
 \label{tab:rq2_runs}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llrrrrrcc}
@@ -289,6 +289,7 @@ Across the 8 paired Study~2 runs (\tabref{tab:rq2_runs}), seven first-generation
 \bottomrule
 \end{tabular}%
 }
+\vspace{-6pt}
 \end{table}
 
 \begin{table}[htbp]
@@ -313,6 +314,7 @@ Across the 8 paired Study~2 runs (\tabref{tab:rq2_runs}), seven first-generation
 \bottomrule
 \end{tabular}%
 }
+\vspace{-6pt}
 \end{table}
 
 \begin{figure}[htbp]
@@ -351,10 +353,10 @@ Even without role prompts, the children produced vivid social artifacts. \texttt
 \end{figure}
 
 \paragraph{Trait inheritance (\figref{fig:genetics}a).}
-Across all seven live-born children, the hidden body-reflex parameters passed reliably from parents to offspring. Comparing the average of both parents' settings against their child's setting shows strong positive correlations for three of the four traits: chat hearing range (\texttt{hearBias}: $r=+0.950, p=0.0011$), automatic-eat threshold (\texttt{eatFood}: $r=+0.939, p=0.0017$), and automatic-flee threshold (\texttt{fleeHp}: $r=+0.831, p=0.0207$). Only exploration distance (\texttt{curiosityRadius}) showed wider random variation ($r=+0.514, p=0.238$).
+Across all seven live-born children, the hidden body-reflex parameters passed reliably from parents to offspring. Comparing the average of both parents' settings against their child's setting shows strong positive correlations for three of the four traits: chat hearing range (\texttt{hearBias}: \mbox{$r=+0.950$}, \mbox{$p=0.0011$}), automatic-eat threshold (\texttt{eatFood}: \mbox{$r=+0.939$}, \mbox{$p=0.0017$}), and automatic-flee threshold (\texttt{fleeHp}: \mbox{$r=+0.831$}, \mbox{$p=0.0207$}). Only exploration distance (\texttt{curiosityRadius}) showed wider random variation (\mbox{$r=+0.514$}, \mbox{$p=0.238$}).
 
 \paragraph{Reflex activity vs.\ survival (\figref{fig:genetics}b).}
-These hidden reflexes fired actively across our 20 runs, triggering 8,843 automatic flees (6,002 in Study~1 and 2,841 in Study~2) and 349 automatic eats (211 in Study~1 and 138 in Study~2). Agents with higher thresholds tended to trigger flees and eats slightly more often (\texttt{fleeHp}: $\rho=+0.116, p=0.119$; \texttt{eatFood}: $\rho=+0.131, p=0.078$). Yet more cautious reflexes did not keep agents alive: across all 183 agents, neither \texttt{fleeHp} ($\rho=+0.049, p=0.510$) nor \texttt{eatFood} ($\rho=+0.072, p=0.330$) predicted mortality. High-level language decisions - building a sealed shelter before nightfall, staying away from water edges, and carrying food - mattered far more than whether an automatic reflex triggered at 8~HP instead of 3~HP.
+These hidden reflexes fired actively across our 20 runs, triggering 8,843 automatic flees (6,002 in Study~1 and 2,841 in Study~2) and 349 automatic eats (211 in Study~1 and 138 in Study~2). Agents with higher thresholds tended to trigger flees and eats slightly more often (\texttt{fleeHp}: $\rho=+0.116, p=0.119$; \texttt{eatFood}: $\rho=+0.131, p=0.078$). Yet more cautious reflexes did not keep agents alive: across all 183 agents, neither \texttt{fleeHp} ($\rho=+0.049, p=0.510$) nor \texttt{eatFood} ($\rho=+0.072, p=0.330$) predicted mortality. High-level language decisions (building a sealed shelter before nightfall, staying away from water edges, and carrying food) mattered far more than whether an automatic reflex triggered at 8~HP instead of 3~HP.
 
 \paragraph{Custom counterfactual recipes.}
 A similar reliance on pretraining priors appeared in crafting. Across all 20 colonies and 60 colony-hours, agents completed zero crafts of any of the three hidden custom recipes (smelting dirt into charcoal, crafting cobblestone and gravel into iron, or crafting dried kelp and cobblestone into bread). Without explicit hints, \texttt{GLM-5.3} stuck to standard Minecraft recipes rather than testing unfamiliar item combinations.
