@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "KK",
+    "C "
+  ],
+  "key": {
+    "K": "minecraft:dried_kelp",
+    "C": "minecraft:cobblestone"
+  },
+  "result": {
+    "id": "minecraft:bread",
+    "count": 2
+  }
+}

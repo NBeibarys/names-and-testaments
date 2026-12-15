@@ -10,9 +10,9 @@ venv/
 .env.*
 
 # Raw logs, world saves, archives
-experiments/
-data/
-logs/
+/experiments/
+/data/
+/logs/
 *.jsonl
 *.log
 *.zip

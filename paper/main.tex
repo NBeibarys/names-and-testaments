@@ -8,6 +8,7 @@
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
+\usepackage{xurl}
 \usepackage{hyperref}
 \usepackage[round]{natbib}
 \usepackage{enumitem}
@@ -385,7 +386,7 @@ Across 20 three-hour runs (183 \texttt{GLM-5.3} agents across 60 colony-hours) i
 Taken together, these experiments show that long-horizon multi-agent behavior depends heavily on small interface choices (agent naming, group size, and persistent memory growth) rather than on model capability alone. Two direct next steps follow from our limitations: testing whether inference-time self-reference collapse appears across other model families, and measuring written inheritance in a non-overlapping generational setup where parents retire after childbirth so live coaching cannot confound text transfer.
 
 \paragraph{Reproducibility and AI Usage.}
-All framework code, unit tests, frozen summary statistics (\texttt{verified\_stats.json}), and figure scripts (\texttt{make\_figures.py}) are available in the submitted code archive and on GitHub (\href{https://github.com/NBeibarys/names-and-testaments}{\texttt{github.com/NBeibarys/names-and-testaments}}), covering \texttt{darwin-agent.js}, \texttt{lib/}, server configuration and experiment scripts, custom Minecraft recipe datapacks, and 164 automated unit tests. AI coding assistants were used to help implement parts of the agent runtime, write log-analysis and plotting scripts, and polish wording; the research questions, experimental controls, interpretation, and direct verification of every reported statistic and quote against the raw logs are the author's own work.
+All framework code, unit tests, frozen summary statistics (\texttt{verified\_stats.json}), and figure scripts (\texttt{make\_figures.py}) are available in the submitted code archive and on GitHub at \url{https://github.com/NBeibarys/names-and-testaments}, covering \texttt{darwin-agent.js}, \texttt{lib/}, server configuration and experiment scripts, custom Minecraft recipe datapacks, and 164 automated unit tests. AI coding assistants were used to help implement parts of the agent runtime, write log-analysis and plotting scripts, and polish wording; the research questions, experimental controls, interpretation, and direct verification of every reported statistic and quote against the raw logs are the author's own work.
 
 {\small
 \setlength{\bibsep}{1.5pt}

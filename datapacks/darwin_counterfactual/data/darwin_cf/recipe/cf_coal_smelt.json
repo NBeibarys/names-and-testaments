@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "minecraft:dirt",
+  "result": {
+    "id": "minecraft:charcoal"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}
