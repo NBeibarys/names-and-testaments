@@ -35,38 +35,7 @@ Across **20 three-hour runs (60 colony-hours, 183 agents)** plus six diagnostic 
 
 ---
 
-## System Architecture
-
-```mermaid
-flowchart LR
-    subgraph World["Minecraft Server (Paper 1.21.4, matched seeds 424242-424245)"]
-        env["3D world state, mobs, blocks, chat"]
-        dp["Custom datapack: 3 counterfactual recipes"]
-    end
-
-    subgraph Agent["Per-Agent Process (darwin-agent.js)"]
-        sense["Plain-text snapshot + social.json"]
-        notes["Persistent notes.md (60 KB -> 8 KB)"]
-        llm["GLM-5.3 reasoning & tool dispatch"]
-        reflex["Hidden body_reflex.js (fleeHp, eatFood, curiosityRadius, hearBias)"]
-        sandbox["Sandboxed run_behavior (JS)"]
-    end
-
-    subgraph Lineage["Live Two-Parent Reproduction (society_genetics.js)"]
-        bond["reproduce(partner, name) + RCON food deduction"]
-        split["50/50 parent notes: real intact vs. byte-matched placebo"]
-        mut["Midparent reflex traits + bounded Gaussian mutation"]
-    end
-
-    env --> sense --> llm
-    notes <--> llm
-    llm --> sandbox --> env
-    env --> reflex --> env
-    llm --> bond --> split --> notes
-    bond --> mut --> reflex
-```
-
-### Why the Collapse Matters
+## Why the Collapse Matters
 
 Unlike training-time model collapse (Shumailov et al., 2024), this failure occurs strictly at **inference time** with frozen weights. Once agents write defensive rules into persistent memory (*"do not move until everyone confirms face-to-face"*), verification appears safer than acting in the world, and each broadcast status message adds another line of text to every peer's context. Short 10- to 30-minute evaluations miss it completely because every colony looks active during Hour 1 before stalling across Hours 2 and 3.
 
